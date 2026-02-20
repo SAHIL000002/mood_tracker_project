@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detection - MindTrack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b706b;
+            --primary-light: #4cb39b;
+            --text: #333;
+            --bg: #f5f9f8;
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(76, 179, 155, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(59, 112, 107, 0.1) 0%, transparent 20%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: var(--shadow);
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .camera-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            height: fit-content;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 640px;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .timer {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 10px 20px;
+            background: rgba(76, 179, 155, 0.1);
+            border-radius: 20px;
+            border: 2px solid var(--primary-light);
+        }
+
+        .results-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .emotion-table {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .emotion-table h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(76, 179, 155, 0.2);
+        }
+
+        th {
+            background: rgba(76, 179, 155, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(76, 179, 155, 0.05);
+        }
+
+        .suggestion-box {
+            background: linear-gradient(135deg, rgba(76, 179, 155, 0.1), rgba(244, 178, 75, 0.1));
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--primary-light);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-top: 20px;
+            animation: slideIn 0.8s ease-out;
+        }
+
+        .suggestion-header {
+            padding-left: 20px;
+            margin-bottom: 25px;
+        }
+
+        .suggestion-header h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+
+        .suggestion-description {
+            color: var(--text);
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+
+        .activities-section h4 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .activities-list {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 25px;
+        }
+
+        .activity-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 15px;
+            margin: 8px 0;
+            border-radius: 10px;
+            border-left: 3px solid var(--primary-light);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .activity-item:hover {
+            background: rgba(76, 179, 155, 0.2);
+            transform: translateX(5px);
+        }
+
+        .quote-section {
+            text-align: center;
+            margin: 25px 0;
+        }
+
+        .quote-section blockquote {
+            font-style: italic;
+            font-size: 1.1em;
+            color: var(--primary);
+            border-left: 4px solid var(--primary-light);
+            padding-left: 20px;
+            margin: 0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-small {
+            background: var(--primary-light);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-small:hover {
+            background: #3a9581;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 179, 155, 0.3);
+        }
+
+        .emotion-chart {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+
+
+        .emotion-chart h4 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            gap: 15px;
+        }
+
+        .emotion-label {
+            min-width: 120px;
+            font-weight: 500;
+        }
+
+        .bar-container {
+            flex: 1;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-light), var(--primary));
+            border-radius: 12px;
+            transition: width 0.8s ease;
+        }
+
+        .percentage {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.9em;
+            font-weight: 600;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .btn {
+            background: var(--primary-light);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 179, 155, 0.3);
+        }
+
+        .btn:hover {
+            background: #3a9581;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(76, 179, 155, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .emotion-display {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .current-emotion {
+            font-size: 2em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            font-size: 1.2em;
+            color: var(--text);
+            opacity: 0.8;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: rgba(255, 193, 7, 0.2);
+            color: #856404;
+        }
+
+        .status.error {
+            background: rgba(220, 53, 69, 0.2);
+            color: #721c24;
+        }
+
+        .status.success {
+            background: rgba(40, 167, 69, 0.2);
+            color: #155724;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Back to Home</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Real-Time Emotion Detection</h1>
+            <p>Let's analyze your current mood using AI-powered emotion recognition</p>
+        </div>
+
+        <div id="status" class="status loading">
+            Initializing camera and AI model...
+        </div>
+
+        <div class="main-content">
+            <div class="camera-container">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="canvas" style="display: none;"></canvas>
+                
+                <div class="controls">
+                    <button id="startBtn" class="btn">Start Detection (10s)</button>
+                    <button id="stopBtn" class="btn" disabled>Stop Detection</button>
+                    <div id="timer" class="timer">Ready</div>
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <div class="emotion-display">
+                    <div class="current-emotion" id="emotion">Ready to detect emotions</div>
+                    <div class="confidence" id="confidence">Click "Start Detection" to begin</div>
+                </div>
+                
+                <div class="emotion-table">
+                    <h3>Emotion Readings</h3>
+                    <table id="emotionTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Emotion</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="emotionTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emotionChart" class="emotion-chart" style="display: none;">
+                    <!-- Emotion distribution chart -->
+                </div>
+                
+
+                
+                <div id="suggestion" class="suggestion-box" style="display: none;">
+                    <!-- Suggestions will appear here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let video, canvas, ctx, overlay, overlayCtx;
+        let isDetecting = false;
+        let detectionInterval;
+        let timerInterval;
+        let timeLeft = 10;
+        let emotionReadings = [];
+        let emotionCounts = {};
+        let currentFaceBox = null;
+        let currentEmotion = null;
+
+
+        // Enhanced emotion suggestions with multiple options
+        const emotionSuggestions = {
+            'Happy': {
+                title: '🌸 Maintain Your Joy',
+                content: 'You\'re radiating positivity! Here are ways to sustain this beautiful energy:',
+                activities: [
+                    '📝 Write in a gratitude journal',
+                    '🎵 Listen to uplifting music',
+                    '🌿 Practice mindful meditation',
+                    '📞 Share your joy with loved ones',
+                    '🎨 Express creativity through art'
+                ],
+                quote: '"Happiness is not something ready-made. It comes from your own actions." - Dalai Lama',
+                color: '#4ecdc4'
+            },
+            'Sad': {
+                title: '🌈 Lift Your Spirits',
+                content: 'It\'s okay to feel sad. Here are gentle ways to nurture yourself:',
+                activities: [
+                    '😂 Watch funny videos or comedy shows',
+                    '🚶 Take a gentle walk in nature',
+                    '☕ Enjoy a warm cup of tea',
+                    '📚 Read an inspiring book',
+                    '🛁 Take a relaxing bath'
+                ],
+                quote: '"Every storm runs out of rain. Every dark night turns into day." - Maya Angelou',
+                color: '#ff6b6b'
+            },
+            'Angry': {
+                title: '🧘 Channel Your Energy',
+                content: 'Transform this powerful energy into positive action:',
+                activities: [
+                    '🥊 Do physical exercise or boxing',
+                    '📝 Write your feelings in a journal',
+                    '🎵 Listen to calming music',
+                    '🌬️ Practice deep breathing (4-7-8 technique)',
+                    '🧘 Try progressive muscle relaxation'
+                ],
+                quote: '"For every minute you remain angry, you give up sixty seconds of peace of mind." - Ralph Waldo Emerson',
+                color: '#e74c3c'
+            },
+            'Fearful': {
+                title: '💪 Build Your Courage',
+                content: 'Fear is natural. Here\'s how to move through it with strength:',
+                activities: [
+                    '🗣️ Talk to a trusted friend or family member',
+                    '📋 Break down your fears into smaller steps',
+                    '🧘 Practice grounding techniques (5-4-3-2-1)',
+                    '💪 Recall past times you overcame challenges',
+                    '📖 Read success stories of others'
+                ],
+                quote: '"Courage is not the absence of fear, but action in spite of it." - Mark Twain',
+                color: '#9b59b6'
+            },
+            'Surprised': {
+                title: '✨ Embrace the Unexpected',
+                content: 'Surprise opens doors to new possibilities:',
+                activities: [
+                    '📝 Journal about this unexpected moment',
+                    '🤔 Reflect on what this surprise teaches you',
+                    '📞 Share this moment with someone special',
+                    '🎯 Use this energy to try something new',
+                    '📸 Capture or document this feeling'
+                ],
+                quote: '"Life is full of surprises, but never when you need one." - Calvin & Hobbes',
+                color: '#f39c12'
+            },
+            'Disgusted': {
+                title: '🌱 Reset and Refresh',
+                content: 'Sometimes we need to cleanse our mental space:',
+                activities: [
+                    '🚿 Take a refreshing shower',
+                    '🌿 Spend time in nature',
+                    '🧹 Organize your living space',
+                    '🎵 Listen to your favorite uplifting songs',
+                    '🍃 Practice mindful breathing'
+                ],
+                quote: '"Every moment is a fresh beginning." - T.S. Eliot',
+                color: '#27ae60'
+            },
+            'Neutral': {
+                title: '🎯 Ignite Your Passion',
+                content: 'This calm state is perfect for new beginnings:',
+                activities: [
+                    '📚 Learn something new online',
+                    '🎨 Start a creative project',
+                    '📞 Reconnect with an old friend',
+                    '🏃 Try a new physical activity',
+                    '🎯 Set a meaningful goal for yourself'
+                ],
+                quote: '"The way to get started is to quit talking and begin doing." - Walt Disney',
+                color: '#34495e'
+            }
+        };
+
+        // Emotion labels matching your model
+        const emotionLabels = ['Angry', 'Disgusted', 'Fearful', 'Happy', 'Sad', 'Surprised', 'Neutral'];
+
+        // Emotion emojis for better UX
+        const emotionEmojis = {
+            'Angry': '😠',
+            'Disgusted': '🤢',
+            'Fearful': '😨',
+            'Happy': '😊',
+            'Sad': '😢',
+            'Surprised': '😲',
+            'Neutral': '😐'
+        };
+
+        async function initializeCamera() {
+            video = document.getElementById('video');
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            
+
+            
+            // Create overlay canvas for face detection box
+            overlay = document.createElement('canvas');
+            overlay.style.position = 'absolute';
+            overlay.style.top = '0';
+            overlay.style.left = '0';
+            overlay.style.pointerEvents = 'none';
+            overlay.style.zIndex = '10';
+            overlayCtx = overlay.getContext('2d');
+            
+            // Add overlay to video container
+            video.parentElement.style.position = 'relative';
+            video.parentElement.appendChild(overlay);
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'user'
+                    } 
+                });
+                video.srcObject = stream;
+                
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    // Set overlay canvas size to match video display size
+                    const rect = video.getBoundingClientRect();
+                    overlay.width = rect.width;
+                    overlay.height = rect.height;
+                    overlay.style.width = rect.width + 'px';
+                    overlay.style.height = rect.height + 'px';
+                    
+                    updateStatus('Camera ready! Click "Start Detection" to begin.', 'success');
+                };
+                
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                updateStatus('Error: Could not access camera. Please allow camera permissions.', 'error');
+            }
+        }
+
+        function updateStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function updateEmotion(emotion, confidence) {
+            const emotionEl = document.getElementById('emotion');
+            const confidenceEl = document.getElementById('confidence');
+            
+            const emoji = emotionEmojis[emotion] || '🤔';
+            emotionEl.textContent = `${emoji} ${emotion}`;
+            confidenceEl.textContent = `Confidence: ${(confidence * 100).toFixed(1)}%`;
+        }
+
+        // Simple face detection using basic image processing
+        function detectFace(imageData) {
+            // This is a simplified face detection
+            // In a real implementation, you'd use a proper face detection library
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Return center region as "face" for demo purposes
+            const faceSize = Math.min(width, height) * 0.6;
+            const x = (width - faceSize) / 2;
+            const y = (height - faceSize) / 2;
+            
+            return { x, y, width: faceSize, height: faceSize };
+        }
+
+        // Get real emotion prediction from Flask app
+        async function predictEmotion() {
+            try {
+                // Capture frame from video
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+                
+                // Convert to blob
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+                const formData = new FormData();
+                formData.append('frame', blob);
+                
+                const response = await fetch('http://localhost:5000/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    return { emotion: result.emotion, confidence: result.confidence };
+                } else {
+                    console.error('Prediction API error:', response.status);
+                    throw new Error('Prediction failed');
+                }
+            } catch (error) {
+                console.error('Error predicting emotion:', error);
+                updateStatus('Error connecting to AI model. Check if Flask app is running.', 'error');
+                return null;
+            }
+        }
+
+        async function processFrame() {
+            if (!isDetecting) return;
+
+            // Get real prediction from Flask app
+            const prediction = await predictEmotion();
+            
+            if (prediction) {
+                updateEmotion(prediction.emotion, prediction.confidence);
+                addEmotionReading(prediction.emotion, prediction.confidence);
+                
+                // Draw face detection box
+                if (prediction.face_box) {
+                    drawFaceBox(prediction.face_box, prediction.emotion, prediction.confidence);
+                } else {
+                    clearFaceBox();
+                }
+            }
+        }
+        
+        function drawFaceBox(faceBox, emotion, confidence) {
+            // Clear previous drawings
+            overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+            
+            // Calculate scale factors
+            const videoRect = video.getBoundingClientRect();
+            const scaleX = overlay.width / video.videoWidth;
+            const scaleY = overlay.height / video.videoHeight;
+            
+            // Scale face box coordinates
+            const x = faceBox.x * scaleX;
+            const y = faceBox.y * scaleY;
+            const w = faceBox.w * scaleX;
+            const h = faceBox.h * scaleY;
+            
+            // Draw face rectangle
+            overlayCtx.strokeStyle = '#f4b24b';
+            overlayCtx.lineWidth = 3;
+            overlayCtx.strokeRect(x, y, w, h);
+            
+            // Draw emotion label background
+            const labelText = `${emotionEmojis[emotion]} ${emotion} (${(confidence * 100).toFixed(1)}%)`;
+            overlayCtx.font = '16px Poppins, sans-serif';
+            const textWidth = overlayCtx.measureText(labelText).width;
+            
+            overlayCtx.fillStyle = 'rgba(244, 178, 75, 0.9)';
+            overlayCtx.fillRect(x, y - 30, textWidth + 20, 25);
+            
+            // Draw emotion label text
+            overlayCtx.fillStyle = 'white';
+            overlayCtx.fillText(labelText, x + 10, y - 10);
+        }
+        
+        function clearFaceBox() {
+            if (overlayCtx) {
+                overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+            }
+        }
+
+        function addEmotionReading(emotion, confidence) {
+            const time = new Date().toLocaleTimeString();
+            const reading = { time, emotion, confidence };
+            emotionReadings.push(reading);
+            
+            // Count emotions for average calculation
+            emotionCounts[emotion] = (emotionCounts[emotion] || 0) + 1;
+            
+            const tableBody = document.getElementById('emotionTableBody');
+            const row = tableBody.insertRow(0);
+            row.innerHTML = `
+                <td>${time}</td>
+                <td>${emotionEmojis[emotion]} ${emotion}</td>
+                <td>${(confidence * 100).toFixed(1)}%</td>
+            `;
+        }
+
+        function calculateAverageEmotion() {
+            if (Object.keys(emotionCounts).length === 0) return 'Neutral';
+            
+            // Find emotion with highest count
+            let maxCount = 0;
+            let dominantEmotion = 'Neutral';
+            
+            for (const [emotion, count] of Object.entries(emotionCounts)) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    dominantEmotion = emotion;
+                }
+            }
+            
+            // Show emotion distribution
+            showEmotionChart();
+            
+            return dominantEmotion;
+        }
+        
+
+        
+        function showEmotionChart() {
+            const chartDiv = document.getElementById('emotionChart');
+            const total = Object.values(emotionCounts).reduce((a, b) => a + b, 0);
+            
+            let chartHtml = '<h4>📊 Emotion Distribution:</h4><div class="chart-bars">';
+            
+            for (const [emotion, count] of Object.entries(emotionCounts)) {
+                const percentage = ((count / total) * 100).toFixed(1);
+                chartHtml += `
+                    <div class="chart-bar">
+                        <span class="emotion-label">${emotionEmojis[emotion]} ${emotion}</span>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="width: ${percentage}%"></div>
+                            <span class="percentage">${percentage}%</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            chartHtml += '</div>';
+            chartDiv.innerHTML = chartHtml;
+            chartDiv.style.display = 'block';
+        }
+
+        function showEmotionSuggestion(emotion) {
+            const suggestion = emotionSuggestions[emotion];
+            const suggestionDiv = document.getElementById('suggestion');
+            
+            const activitiesHtml = suggestion.activities.map(activity => 
+                `<li class="activity-item">${activity}</li>`
+            ).join('');
+            
+            suggestionDiv.innerHTML = `
+                <div class="suggestion-header" style="border-left: 4px solid ${suggestion.color}">
+                    <h3>${suggestion.title}</h3>
+                    <p class="suggestion-description">${suggestion.content}</p>
+                </div>
+                <div class="activities-section">
+                    <h4>💡 Recommended Activities:</h4>
+                    <ul class="activities-list">${activitiesHtml}</ul>
+                </div>
+                <div class="quote-section">
+                    <blockquote>${suggestion.quote}</blockquote>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-small" onclick="saveToJournal('${emotion}')">📝 Save to Journal</button>
+                    <button class="btn-small" onclick="shareResult('${emotion}')">📤 Share Result</button>
+                </div>
+            `;
+            suggestionDiv.style.display = 'block';
+        }
+        
+        function saveToJournal(emotion) {
+            const timestamp = new Date().toLocaleString();
+            const journalEntry = `${timestamp} - Dominant Emotion: ${emotion}\nReadings: ${emotionReadings.length} total`;
+            
+            // Save to localStorage
+            const existingJournal = JSON.parse(localStorage.getItem('emotionJournal') || '[]');
+            existingJournal.push({ timestamp, emotion, readings: emotionReadings.length });
+            localStorage.setItem('emotionJournal', JSON.stringify(existingJournal));
+            
+            alert('✅ Session saved to your emotion journal!');
+        }
+        
+        function shareResult(emotion) {
+            const text = `I just completed an emotion detection session with MindTrack! My dominant emotion was: ${emotion} 🎭`;
+            
+            if (navigator.share) {
+                navigator.share({ title: 'MindTrack Results', text });
+            } else {
+                navigator.clipboard.writeText(text);
+                alert('📋 Result copied to clipboard!');
+            }
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = `${timeLeft}s remaining`;
+            
+            if (timeLeft <= 0) {
+                stopDetection();
+                timerEl.textContent = 'Complete!';
+                return;
+            }
+            
+            timeLeft--;
+        }
+
+        function startDetection() {
+            if (!video.srcObject) {
+                updateStatus('Please allow camera access first.', 'error');
+                return;
+            }
+
+            isDetecting = true;
+            timeLeft = 10;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            updateStatus('Detecting emotions for 10 seconds...', 'success');
+            
+            // Clear previous readings and counts
+            emotionReadings = [];
+            emotionCounts = {};
+            document.getElementById('emotionTableBody').innerHTML = '';
+            document.getElementById('suggestion').style.display = 'none';
+            
+            // Start detection and timer (every 2 seconds for better processing)
+            detectionInterval = setInterval(processFrame, 2000);
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+
+        function stopDetection() {
+            isDetecting = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            // Calculate average emotion and show suggestion
+            const avgEmotion = calculateAverageEmotion();
+            showEmotionSuggestion(avgEmotion);
+            
+            updateStatus(`Session complete! Your dominant emotion: ${avgEmotion}`, 'success');
+            document.getElementById('timer').textContent = 'Complete!';
+        }
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', startDetection);
+        document.getElementById('stopBtn').addEventListener('click', stopDetection);
+
+        // Initialize when page loads
+        window.addEventListener('load', initializeCamera);
+
+        // Cleanup when page unloads
+        window.addEventListener('beforeunload', () => {
+            if (video && video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
